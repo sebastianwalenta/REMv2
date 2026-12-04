@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REM Profile Editor</title>
+<!-- The very same stylesheet the ESP32 serves at /style.css - the preview is WYSIWYG. -->
+<link rel="stylesheet" href="../../src/frontend/style.css" type="text/css">
+<link rel="stylesheet" href="editor.css" type="text/css">
+</head>
+<body class="ed">
+
+<!-- Texts below are the English defaults; js/i18n.js replaces every data-i18n* element on load
+     and on language switch. -->
+<header class="ed-top ed-ui">
+  <div class="ed-brand">REM V2 <small>– Profile editor</small></div>
+  <div class="ed-namebox">
+    <input id="className" class="ed-classname" type="text" spellcheck="false" autocomplete="off"
+           data-i18n-title="top.class" title="Profile class name (C++)" aria-label="Profile class name">
+    <span class="ed-ext" aria-hidden="true">.hh</span>
+  </div>
+  <div class="ed-topright">
+  <button id="btnUndo" data-i18n-title="top.undo" title="Undo (Ctrl+Z)">↶</button>
+  <button id="btnRedo" data-i18n-title="top.redo" title="Redo (Ctrl+Y)">↷</button>
+  <div class="ed-seg">
+    <button id="btnNew" class="ed-iconbtn">
+      <svg class="ed-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/>
+      </svg>
+      <span data-i18n="top.new">New</span>
+    </button>
+    <button id="btnImport" class="ed-iconbtn">
+      <svg class="ed-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 17v3h16v-3"/>
+      </svg>
+      <span data-i18n="top.import">Import…</span>
+    </button>
+  </div>
+  <div class="ed-seg ed-lang" id="langSwitch" data-i18n-title="top.lang" title="Language">
+    <button data-lang="en" title="English" aria-label="English">
+      <svg class="ed-flag" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <clipPath id="flagUkT"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath>
+        <path d="M0 0v30h60V0z" fill="#012169"/>
+        <path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>
+        <path d="M0 0l60 30m0-30L0 30" clip-path="url(#flagUkT)" stroke="#C8102E" stroke-width="4"/>
+        <path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>
+        <path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/>
+      </svg>
+    </button>
+    <button data-lang="cs" title="Čeština" aria-label="Čeština">
+      <svg class="ed-flag" viewBox="0 0 6 4" aria-hidden="true">
+        <path d="M0 0h6v2H0z" fill="#fff"/>
+        <path d="M0 2h6v2H0z" fill="#D7141A"/>
+        <path d="M0 0l3 2-3 2z" fill="#11457E"/>
+      </svg>
+    </button>
+  </div>
+  <button id="btnExport" class="ed-primary ed-iconbtn">
+    <svg class="ed-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>
+    </svg>
+    <span data-i18n="top.export">Export .hh</span>
+  </button>
+  </div>
+</header>
+
+<main class="ed-main">
+  <section class="ed-stage" id="stage">
+    <div class="ed-device ed-editing" id="device"></div>
+  </section>
+
+  <aside class="ed-side ed-ui">
+    <nav class="ed-tabs" id="tabs">
+      <button data-tab="props" class="active" data-i18n="tab.props">Properties</button>
+      <button data-tab="pins" data-i18n="tab.pins">Pins</button>
+      <button data-tab="issues"><span data-i18n="tab.issues">Checks</span><span id="issueBadge"></span></button>
+      <button data-tab="code" data-i18n="tab.code">Code</button>
+    </nav>
+    <div class="ed-pane active" id="pane-props"></div>
+    <div class="ed-pane" id="pane-pins"></div>
+    <div class="ed-pane" id="pane-issues"></div>
+    <div class="ed-pane" id="pane-code">
+      <div class="ed-actions" style="margin-top:0;margin-bottom:10px">
+        <button id="btnCopy" data-i18n="code.copy">Copy</button>
+        <button id="btnDownload" class="ed-primary" data-i18n="code.download">Download .hh</button>
+      </div>
+      <pre class="ed-code" id="code"></pre>
+      <h3 data-i18n="code.registerTitle">Firmware registration</h3>
+      <p class="ed-hint" data-i18n-html="code.registerHint"></p>
+      <pre class="ed-code" id="registerSnippet"></pre>
+    </div>
+  </aside>
+</main>
+
+<dialog id="importDialog" class="ed-ui">
+  <h2 data-i18n="import.title">Import profile</h2>
+  <p class="ed-hint" data-i18n-html="import.hint"></p>
+  <div class="ed-row"><input type="file" id="importFiles" accept=".hh,.h,.hpp,.cpp,.txt" multiple></div>
+  <div class="ed-row"><textarea id="importText" spellcheck="false" data-i18n-placeholder="import.placeholder"></textarea></div>
+  <div class="ed-actions">
+    <button id="importCancel" data-i18n="import.cancel">Cancel</button>
+    <button id="importDo" class="ed-primary" data-i18n="import.load">Load</button>
+  </div>
+</dialog>
+
+<!-- Shown after every export: what to do in the firmware so the profile is used. Steps: renderExportSteps(). -->
+<dialog id="exportDialog" class="ed-ui ed-export">
+  <h2 data-i18n="exp.title">Downloaded – what to do next</h2>
+  <div id="exportSteps"></div>
+  <div class="ed-actions">
+    <button id="exportAgain" class="ed-iconbtn">
+      <svg class="ed-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>
+      </svg>
+      <span data-i18n="exp.again">Download again</span>
+    </button>
+    <span class="ed-spacer"></span>
+    <button id="exportClose" class="ed-primary" data-i18n="exp.close">Done</button>
+  </div>
+</dialog>
+
+<!-- Floating toggles (bottom left): each click flips between the two states.
+     Icon + tooltip are filled in by renderTopbar() and show the CURRENT state. -->
+<div class="ed-fabs ed-ui">
+  <button id="fabView" class="ed-fab"></button>
+  <button id="fabMode" class="ed-fab"></button>
+</div>
+
+<div class="ed-toast ed-ui" id="toast"></div>
+
+<!-- Plain classic scripts (not ES modules) on purpose: modules are blocked on file://,
+     and the editor must keep working when opened straight from disk, offline.
+     They share one global scope, so the load order below matters. -->
+<script src="js/i18n.js"></script>
+<script src="js/model.js"></script>
+<script src="js/codegen.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/store.js"></script>
+<script src="js/render.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

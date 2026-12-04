@@ -234,7 +234,6 @@ void Renderer::drawNew(std::vector<GroupBlock*>blocks,Print &client)
     client.println("<body>");
 #endif
     client.println("<h1>REM</h1>");
-    client.println("<h3>RemoteEffectManager</h3>");
 #if REM_ENABLE_OFFLINE_MAP
     client.println("<div id=\"map\" class=\"map\"></div>");
 #endif

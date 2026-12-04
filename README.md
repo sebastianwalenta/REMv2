@@ -27,6 +27,19 @@ The OpenLayers map is switched off via `REM_ENABLE_OFFLINE_MAP` in `src/config/e
 template are already offline-ready, so enabling it only needs the library (e.g. gzipped in
 flash or LittleFS) plus local tiles at `/tiles/{z}/{x}/{y}.png`.
 
+## Profile editor (WYSIWYG)
+
+`tools/profile-editor/index.html` is an offline editor for model profiles - open it straight
+from the repo in a browser (no server, no build). The preview uses `src/frontend/style.css`, so it
+looks exactly like the page the ESP32 serves.
+
+- add/reorder groups and blocks (drag & drop), set names, GPIO pins, effects and start-up state
+  (the On/Off buttons and sliders in the preview set the default state)
+- named pin sets (`const std::vector<int>`), pin and name validation
+- **Export .hh** produces a header-only profile (`<ClassName>.hh`) - put it into
+  `src/modelprofiles/` and register it in `modelprovider.cpp`
+- **Import** reads existing profiles (`.cpp`/`.hh`) as well as its own exports
+
 # TODO
 - name for groups
 - global action for group (for type)
