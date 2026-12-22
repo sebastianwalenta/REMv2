@@ -10,7 +10,7 @@
       "src/**/*.hh",
       "include/**/*.hh",
       "platformio.ini",
-      "wokwi.toml"
+      "wokwi/**"
     ]
   },
   "then": {

@@ -22,10 +22,10 @@ void ZeroFortyTwo::write(std::string text)
   u8g2.sendBuffer();
 }
 
-void ZeroFortyTwo::drawBitmap(const unsigned char* bitmap)
+void ZeroFortyTwo::drawBitmap(const Bitmap& bitmap)
 {
   u8g2.clearBuffer();
-  u8g2.drawXBMP(30, 20, 72, 40, bitmap);
+  u8g2.drawXBMP(30 + (widthInPixels - bitmap.width) / 2, (heightInPixels - bitmap.height) / 2, bitmap.width, bitmap.height, bitmap.data);
   u8g2.sendBuffer();
 
 }

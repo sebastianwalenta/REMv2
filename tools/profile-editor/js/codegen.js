@@ -26,6 +26,7 @@ function generateHeader(state, opts = {}) {
   L.push('#include <vector>');
   L.push('#include "modelprofile.hh"');
   Object.keys(GROUP_TYPES).forEach(t => usedTypes.has(t) && L.push(`#include "${GROUP_TYPES[t].header}"`));
+  displayIncludes(state.display).forEach(f => L.push(`#include "${f}"`));
   if (usedActions.length) {
     L.push('');
     L.push('// The effects are header-less classes in src/actions/*.cpp without include guards,');
@@ -64,6 +65,7 @@ function generateHeader(state, opts = {}) {
   L.push('');
   L.push('        return Groups;');
   L.push('    }');
+  L.push(...displayMethods(state.display));
   L.push('};');
   L.push('');
   return L.join('\n');

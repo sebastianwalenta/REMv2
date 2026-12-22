@@ -7,6 +7,7 @@
 #include "../objects/BasicBlock.hh"
 #include "../objects/GroupBlock.hh"
 #include "../enums/BlockTypeEnum.hh"
+#include "../display/DisplayController.hh"
 
 class Renderer
 {
@@ -17,7 +18,8 @@ class Renderer
 #if REM_ENABLE_OFFLINE_MAP
     void drawOLMJS(Print &client);
 #endif
-    void drawNew(std::vector<GroupBlock *>blocks,Print &client);
+    void drawNew(std::vector<GroupBlock *>blocks,const DisplayState &display,Print &client);
+    void drawDisplay(const DisplayState &display,Print &client);
   private:
     
     void drawSmallBlock(BasicBlock* cb,Print &client,BlockTypeEnum type);

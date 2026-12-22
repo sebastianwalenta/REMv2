@@ -223,7 +223,107 @@ void Renderer::drawOLMJS(Print &client)
 #endif
 
 
-void Renderer::drawNew(std::vector<GroupBlock*>blocks,Print &client)
+static std::string escapeHtml(const std::string& text)
+{
+  std::string out;
+  for (char c : text)
+  {
+    switch (c)
+    {
+      case '&': out += "&amp;"; break;
+      case '<': out += "&lt;"; break;
+      case '>': out += "&gt;"; break;
+      case '"': out += "&quot;"; break;
+      case '\'': out += "&#39;"; break;
+      default: out += c;
+    }
+  }
+  return out;
+}
+
+static std::string formatRemaining(const DisplayTokenInfo& token)
+{
+  if (token.unlimited) return "napořád";
+  return "ještě " + std::to_string((token.remainingMs + 999) / 1000) + " s";
+}
+
+static void drawDisplayTileStart(const char* title, Print &client)
+{
+  client.println("<div class=\"status-box display-box\">");
+  client.print("<div class=\"textC\">");
+  client.print(title);
+  client.println("</div>");
+}
+
+static void drawDisplayFormEnd(Print &client)
+{
+  client.println("<select name=\"ttl\">"
+                 "<option value=\"10\">10 s</option>"
+                 "<option value=\"60\">1 min</option>"
+                 "<option value=\"600\">10 min</option>"
+                 "<option value=\"0\">napořád</option>"
+                 "</select>");
+  client.println("<div class=\"button-line\">");
+  client.println("<button class=\"on\" name=\"action\" value=\"push\">Do bufferu</button>");
+  client.println("<button class=\"on\" name=\"action\" value=\"static\">Staticky</button>");
+  client.println("</div>");
+  client.println("</form>");
+}
+
+void Renderer::drawDisplay(const DisplayState &display,Print &client)
+{
+  client.println("<div class=\"Box\"><div class=\"fake-border\">");
+
+  drawDisplayTileStart("Displej", client);
+
+  client.println("<form class=\"display-row\" action=\"/display\">");
+  for (size_t i = 0; i < display.screens.size(); i++)
+  {
+    std::string button = "<button name=\"screen\" value=\"" + std::to_string(i) + "\" class=\"";
+    button += i == display.activeScreen ? "on" : "idle";
+    button += "\">" + escapeHtml(display.screens[i]) + "</button>";
+    client.println(button.c_str());
+  }
+  client.println("</form>");
+  client.println("</div>");
+
+  drawDisplayTileStart("V bufferu", client);
+  if (display.tokens.empty()) client.println("<div class=\"display-row\">Prázdný</div>");
+  for (const DisplayTokenInfo& token : display.tokens)
+  {
+    std::string row = "<form class=\"display-row\" action=\"/display\"><span class=\"display-token\">";
+    row += token.label.empty() ? "(prázdný)" : escapeHtml(token.label);
+    row += " &middot; " + formatRemaining(token) + "</span>";
+    row += "<button class=\"off\" name=\"remove\" value=\"" + std::to_string(token.id) + "\">Odebrat</button></form>";
+    client.println(row.c_str());
+  }
+  client.println("</div>");
+
+  drawDisplayTileStart("Text", client);
+  client.println("<form class=\"display-row\" action=\"/display\" onsubmit=\"this.text.value=this.text.value.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'')\">");
+  std::string input = "<input type=\"text\" name=\"text\" placeholder=\"Text\" autocomplete=\"off\" required maxlength=\"";
+  input += std::to_string(DISPLAY_MAX_TEXT_LENGTH) + "\">";
+  client.println(input.c_str());
+  drawDisplayFormEnd(client);
+  client.println("</div>");
+
+  if (!display.images.empty())
+  {
+    drawDisplayTileStart("Obrázek", client);
+    client.println("<form class=\"display-row\" action=\"/display\"><select name=\"image\">");
+    for (size_t i = 0; i < display.images.size(); i++)
+    {
+      std::string option = "<option value=\"" + std::to_string(i) + "\">" + escapeHtml(display.images[i]) + "</option>";
+      client.println(option.c_str());
+    }
+    client.println("</select>");
+    drawDisplayFormEnd(client);
+    client.println("</div>");
+  }
+  client.println("</div></div>");
+}
+
+void Renderer::drawNew(std::vector<GroupBlock*>blocks,const DisplayState &display,Print &client)
 {   
     ///////////////////////////head////////////////
     this->drawHead(client);
@@ -242,6 +342,7 @@ void Renderer::drawNew(std::vector<GroupBlock*>blocks,Print &client)
     {
         this->drawBlock(blocks[i],client);
     }
+    this->drawDisplay(display,client);
     client.println("</div>");
     client.println("</body>");
     client.println("</html>");

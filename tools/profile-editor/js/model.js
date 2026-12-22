@@ -42,7 +42,7 @@ function newBlock(name) {
   return { uid: uid(), name, pins: [], pinSet: null, defaultState: false, defaultValue: 0, maxValue: 180, action: 'LinearBlinkAction' };
 }
 function newGroup(type) { return { uid: uid(), type, blocks: [] }; }
-function emptyProfile() { return { className: 'MyModelProfile', pinSets: [], groups: [] }; }
+function emptyProfile() { return { className: 'MyModelProfile', pinSets: [], groups: [], display: defaultDisplay() }; }
 
 function findSet(state, name) { return state.pinSets.find(s => s.name === name) || null; }
 function effectivePins(state, b) {
@@ -105,5 +105,6 @@ function validate(state) {
       if (g.type === 'action' && !ACTION_BY_CLS[b.action]) add('error', t('val.unknownEffect', { label, action: b.action }), ref);
     });
   });
+  validateDisplay(state.display, add);
   return out;
 }

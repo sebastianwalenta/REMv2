@@ -6,7 +6,11 @@
 #include <ESPmDNS.h>
 #include <ElegantOTA.h>
 
+#ifdef REM_WOKWI
+#include "config/wokwi.hh"
+#else
 #include "config/secret.hh"
+#endif
 #include "config/env.hh"
 #include <U8g2lib.h>
 #include "objects/GroupBlock.hh"
@@ -24,12 +28,11 @@
 #include "service/StorageService.hh"
 #include "service/GpsService.hh"
 
-#include "display/bitmaps/boatBitmap.hh"
-
 #include "display/UniversalDisplay.hh" 
+#include "display/DisplayController.hh"
+#include "display/bitmaps/BoatTilt.hh"
 #include "enums/DisplayTypeEnum.hh"
 
-#include "events/DataDrivenEvent.hh"
 #include "common/DataStruct/GyroAcceleratorDataStruct.hh"
 #include "modelprofiles/modelprovider.hh"
 
@@ -38,11 +41,86 @@ AsyncWebServer server(80);
 
 std::vector<Sensor<GyroAcceleratorDataStruct>*> Sensors;
 UniversalDisplay* display;
+DisplayController* displayController;
 GpsService* gpsService;
 std::vector<GroupBlock*> Groups;
 ModelProvider* modelProvider;
 
 Renderer *rd;
+
+std::string cleanDisplayText(const String& input)
+{
+  std::string text;
+  for (size_t i = 0; i < input.length() && text.length() < DISPLAY_MAX_TEXT_LENGTH; i++)
+  {
+    char c = input[i];
+    bool leadingSpace = c == ' ' && text.empty();
+    if (c >= 32 && c <= 126 && !leadingSpace) text += c;
+  }
+  return text;
+}
+
+void handleDisplayRequest(AsyncWebServerRequest *request)
+{
+  if (request->hasParam("screen")) {
+    long screen = request->getParam("screen")->value().toInt();
+    if (screen < 0 || !displayController->show(screen)) {
+      request->send(404, "text/plain", "Screen not found");
+      return;
+    }
+    request->redirect("/");
+    return;
+  }
+
+  if (request->hasParam("remove")) {
+    displayController->remove(strtoul(request->getParam("remove")->value().c_str(), nullptr, 10));
+    request->redirect("/");
+    return;
+  }
+
+  if (!request->hasParam("action")) {
+    request->send(400, "text/plain", "Missing parameters");
+    return;
+  }
+
+  long ttl = request->hasParam("ttl") ? request->getParam("ttl")->value().toInt() : 0;
+  if (ttl < 0 || ttl > DISPLAY_MAX_TTL_S) {
+    request->send(400, "text/plain", "Invalid ttl");
+    return;
+  }
+
+  DisplayToken token;
+  if (request->hasParam("image")) {
+    long image = request->getParam("image")->value().toInt();
+    const Bitmap* bitmap = image < 0 ? nullptr : displayController->getImage(image);
+    if (bitmap == nullptr) {
+      request->send(404, "text/plain", "Image not found");
+      return;
+    }
+    token = DisplayToken(bitmap, ttl * 1000UL);
+  } else {
+    std::string text = request->hasParam("text") ? cleanDisplayText(request->getParam("text")->value()) : "";
+    if (text.empty()) {
+      request->send(400, "text/plain", "Missing text");
+      return;
+    }
+    token = DisplayToken(text, ttl * 1000UL);
+  }
+
+  String action = request->getParam("action")->value();
+  if (action == "static") {
+    displayController->showStatic(token);
+  } else if (action == "push") {
+    if (!displayController->push(token)) {
+      request->send(409, "text/plain", "Display buffer is full");
+      return;
+    }
+  } else {
+    request->send(400, "text/plain", "Unknown action");
+    return;
+  }
+  request->redirect("/");
+}
 
 void setup() {
   Serial.begin(9600);
@@ -92,16 +170,7 @@ void setup() {
 
   modelProvider = new ModelProvider();
   Groups = modelProvider->GetGroups();
-
-  /*
-  Groups.push_back(new GroupBlock(2,status));
-  Sensor<GyroAcceleratorDataStruct>* movementSensor=new MPU6050Sensor("Movement",1000,33,32);
-  Sensors.push_back(movementSensor);
-
-  movementSensor->SetOnDataChanged([&](std::string angle){
-      DataDrivenEvent::OnDataChanged(display, angle);
-  });
-  */
+  Sensors = modelProvider->GetSensors();
 
   /*Groups.back()->blocks.push_back(new TextSensorBlock<GyroAcceleratorDataStruct>(2, 0, {}, "Movement",movementSensor));
   Groups.push_back(new GroupBlock(3,action));
@@ -130,7 +199,9 @@ void setup() {
   Serial.print(WiFi.localIP());
   Serial.println("/");
 
-  display->write(WiFi.localIP().toString().c_str());
+  displayController = new DisplayController(display);
+  for (const Bitmap* image : DISPLAY_IMAGES) displayController->addImage(image);
+  modelProvider->LoadDisplay(displayController);
 
   if(!MDNS.begin(HOSTNAME))
   {
@@ -236,6 +307,8 @@ void setup() {
     request->redirect("/");
   });
 
+  server.on("/display", HTTP_GET, handleDisplayRequest);
+
   server.on("/status", HTTP_GET, [](AsyncWebServerRequest *request) 
   {
     if (!request->hasParam("name")) {
@@ -270,7 +343,7 @@ void setup() {
 
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     AsyncResponseStream *response = request->beginResponseStream("text/html");
-    rd->drawNew(Groups, *response);   
+    rd->drawNew(Groups, displayController->getState(), *response);   
     request->send(response);
   });
 
@@ -292,6 +365,7 @@ void loop()
     sensor->ReadValue();
     
   }
+  displayController->update();
   ElegantOTA.loop();
   delay(10);
 }

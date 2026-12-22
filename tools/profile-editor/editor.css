@@ -88,6 +88,7 @@ body.ed {
 }
 /* style.css mobile media query, emulated for the phone frame */
 .ed-device.mobile .controll-box { padding-left: 0; }
+.ed-device.mobile .display-box { min-width: 100%; }
 .ed-device.mobile .on, .ed-device.mobile .off { padding: 10px !important; }
 
 .ed-side {
@@ -264,3 +265,10 @@ dialog.ed-ui.ed-export { width: min(640px, 92vw); }
 .ed-snippet { display: flex; gap: 8px; align-items: stretch; }
 .ed-snippet .ed-code { flex: 1; margin: 0; padding: 8px 10px; }
 .ed-ui .ed-snippet button { flex: none; min-width: 110px; }
+
+.ed-display.sel > .Box { outline: 2px solid var(--ed-sel); outline-offset: 3px; }
+.ed-editing .ed-display > .Box { cursor: pointer; }
+.ed-preview .ed-editonly { display: none; }
+.ed-oled { display: block; width: 256px; max-width: 100%; margin: 12px auto; border: 6px solid #0b1322; border-radius: 6px; image-rendering: pixelated; }
+.ed-tokenfields { display: flex; gap: 8px; margin-bottom: 8px; }
+.ed-tokenfields > * { flex: 1; min-width: 0; }

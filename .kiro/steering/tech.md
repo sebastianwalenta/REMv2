@@ -5,7 +5,7 @@
 - **PlatformIO** — project config in `platformio.ini`
 - Target environment: `nodemcu-32s` (ESP32)
 - Framework: Arduino
-- Simulator: Wokwi (config in `wokwi.toml`, uses built ELF from `.pio/build/`)
+- Simulator: Wokwi (one folder per model in `wokwi/`, firmware from the `wokwi-*` environments)
 
 ## Libraries (lib_deps)
 

@@ -10,24 +10,32 @@ REMv2/
 │   │   ├── LinearBlinkAction.cpp
 │   │   └── RandomBlinkAction.cpp
 │   ├── common/
+│   │   ├── CircularBuffer.hh     # Fixed-size ring buffer template with a rotating cursor
 │   │   └── DataStruct/           # Plain data structs passed between sensors and consumers
 │   │       └── GyroAcceleratorDataStruct.hh
 │   ├── config/
 │   │   ├── env.hh                # Hostname, display pins, timezone — safe to commit
 │   │   ├── secret.hh             # WiFi credentials — git-ignored, never commit
+│   │   ├── secret.hh.example     # Template for secret.hh
+│   │   ├── wokwi.hh              # WiFi credentials of the Wokwi simulator
 │   │   └── PinConfig.hh          # GPIO pin assignments
 │   ├── display/
 │   │   ├── DisplayBridge.hh      # Abstract interface: clear(), write(), drawBitmap()
 │   │   ├── DisplayBridgeFactory  # Instantiates the correct DisplayBridge by enum
 │   │   ├── UniversalDisplay      # Thin wrapper — holds a DisplayBridge*, delegates calls
+│   │   ├── DisplayController     # Active screen, tokens, images; thread-safe, update() in loop()
+│   │   ├── DisplayScreen.hh      # Interface: onEnter(), update()
+│   │   ├── DisplayRotator        # Screen: rotates DisplayTokens in a circular buffer
+│   │   ├── StaticScreen.hh       # Screen: one text or image
+│   │   ├── SensorScreen.hh       # Screen: image picked from Sensor<T> data
+│   │   ├── StatusTokens.hh       # Live tokens: IP address, host name, signal
+│   │   ├── DisplayToken          # Text/live text/bitmap with a TTL (0 = unlimited)
 │   │   ├── AdafruitSSD1306*      # Concrete DisplayBridge implementations
 │   │   ├── ZeroFortyTwo*         # Concrete DisplayBridge implementation
 │   │   └── bitmaps/              # Raw bitmap arrays for display graphics
 │   ├── enums/
 │   │   ├── BlockTypeEnum.hh      # controll | nav | status | action | virt | slider | inputSlider
 │   │   └── DisplayTypeEnum.hh    # Display hardware variants
-│   ├── events/
-│   │   └── DataDrivenEvent.hh    # Helpers for sensor → display update events
 │   ├── frontend/
 │   │   ├── style.css             # Single source of truth for the UI styling (offline)
 │   │   ├── assets/
@@ -61,7 +69,7 @@ REMv2/
 ├── lib/                          # Local libraries (currently unused — deps via lib_deps)
 ├── test/                         # PlatformIO unit test directory
 ├── platformio.ini                # Build configuration
-└── wokwi.toml                    # Wokwi simulator config
+└── wokwi/                       # Wokwi circuit and config per model (benchy, r18)
 ```
 
 ## Architecture Patterns
@@ -72,6 +80,8 @@ REMv2/
 
 **Display abstraction** — `DisplayBridge` is the interface; `DisplayBridgeFactory` picks the concrete implementation by `DisplayTypeEnum`. `UniversalDisplay` is the consumer-facing wrapper. To add a new display, implement `DisplayBridge` and add its enum value.
 
+**Display screens** — `DisplayController` updates one active `DisplayScreen`. A profile sets tokens, sensors and sensor screens in `LoadDisplay()` / `LoadSensors()`; the web UI selects among them via `/display`.
+
 **Sensor template** — `Sensor<T>` is a template base class parameterised by a data struct (e.g. `GyroAcceleratorDataStruct`). Subclasses implement `ReadValueInternal()`. The `onDataChanged` callback decouples sensors from consumers.
 
 **Async actions** — `Action` subclasses run their `ActionBody()` in a FreeRTOS task, allowing non-blocking LED effects. Check `StopRequested()` inside `ActionBody()` loops to support clean cancellation.
@@ -79,6 +89,7 @@ REMv2/
 ## Conventions
 
 - Header files use `.hh` extension; implementation files use `.cpp`.
+- New code is written without comments; explanations belong in the docs.
 - `#pragma once` is used for all header guards.
 - Config constants are `#define` macros in `env.hh`; secrets stay in `secret.hh` (git-ignored).
 - Services that should have a single instance use the singleton pattern (`StorageService::getInstance()`).

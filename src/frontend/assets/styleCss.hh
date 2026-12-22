@@ -99,4 +99,49 @@ footer {
 }
 .textC {
   font-size: 20px;
-})REMv2Asset";
+}
+.display-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.display-row input,
+.display-row select {
+  flex: 1;
+  min-width: 100px;
+  padding: 12px;
+  font-size: 16px;
+}
+.display-token {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.display-box .button-line {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.display-box .on,
+.display-box .idle {
+  flex: 1;
+  align-self: stretch;
+}
+.display-box .off {
+  padding: 10px 15px;
+}
+@media screen and (max-width: 480px) {
+  .display-box {
+    min-width: 100%;
+  }
+}
+.idle {
+  background-color: #5b6f8a;
+  border: none;
+  color: white;
+  padding: 15px 25px;
+  font-size: 16px;
+}
+)REMv2Asset";

@@ -93,5 +93,6 @@ function parseProfile(rawSrc) {
     else if (btype === 'inputSlider') { b.maxValue = parseInt0(rest[0], 180); b.defaultValue = parseInt0(rest[1], 0); }
     group.blocks.push(b);
   }
+  state.display = parseDisplay(src, notes);
   return { state, notes };
 }

@@ -43,8 +43,10 @@ function renderCanvas() {
     h += '</div></div></div>';
   });
   h += `<div class="ed-addgroup ed-ui">${esc(t('canvas.addGroup'))} ${Object.keys(GROUP_TYPES).map(k => `<button data-addgroup="${k}">+ ${esc(groupLabel(k))}</button>`).join('')}</div>`;
+  h += renderDisplayBox();
   h += '</div>';
   dev.innerHTML = h;
+  drawOled();
   $('#stage').scrollTop = scroll;
 }
 
@@ -95,6 +97,7 @@ function renderProps() {
       <p class="ed-hint">${t('props.tips')}</p></div>`;
     return;
   }
+  if (sel.kind === 'display') { renderDisplayProps(); return; }
   if (sel.kind === 'group') {
     const gi = state.groups.findIndex(g => g.uid === sel.uid), g = state.groups[gi];
     pane.innerHTML = `<h2>${esc(t('canvas.group', { n: gi + 1 }))}</h2>

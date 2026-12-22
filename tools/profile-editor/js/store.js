@@ -23,6 +23,7 @@ function load() {
       const d = JSON.parse(raw);
       if (d && d.state && Array.isArray(d.state.groups)) {
         state = d.state;
+        if (!state.display) state.display = defaultDisplay();
         if (d.ui) ui = Object.assign(ui, d.ui);
         reseedUids();
         return;

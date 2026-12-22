@@ -108,6 +108,7 @@ $('#pane-issues').addEventListener('click', e => {
     selectBlock(i.ref.block);
     const box = device.querySelector(`[data-b="${i.ref.block}"]`); if (box) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
   } else if (i.ref && i.ref.group) selectGroup(i.ref.group);
+  else if (i.ref && i.ref.display) selectDisplay();
   else if (i.ref && i.ref.set) setTab('pins');
   else $('#className').focus();
 });

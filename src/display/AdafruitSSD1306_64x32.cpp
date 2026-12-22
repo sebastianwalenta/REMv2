@@ -58,9 +58,9 @@ void AdafruitSSD1306_64x32::write(std::string text)
     u8g2.sendBuffer();
 }
 
-void AdafruitSSD1306_64x32::drawBitmap(const unsigned char* bitmap)
+void AdafruitSSD1306_64x32::drawBitmap(const Bitmap& bitmap)
 {
     u8g2.clearBuffer();
-    u8g2.drawXBMP(0, 0, widthInPixels, heightInPixels, bitmap);
+    u8g2.drawXBMP((widthInPixels - bitmap.width) / 2, (heightInPixels - bitmap.height) / 2, bitmap.width, bitmap.height, bitmap.data);
     u8g2.sendBuffer();
 }

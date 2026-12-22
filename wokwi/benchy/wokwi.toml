@@ -1,0 +1,8 @@
+[wokwi]
+version = 1
+firmware = "../../.pio/build/wokwi-benchy/firmware.bin"
+elf = "../../.pio/build/wokwi-benchy/firmware.elf"
+
+[[net.forward]]
+from = "localhost:8180"
+to = "target:80"

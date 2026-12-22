@@ -12,5 +12,5 @@ public:
 
     void clear() override;
     void write(std::string text) override;
-    void drawBitmap(const unsigned char* bitmap) override;
+    void drawBitmap(const Bitmap& bitmap) override;
 };

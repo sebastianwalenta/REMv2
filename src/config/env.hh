@@ -10,6 +10,13 @@
 #define DISPLAY_SCL 18
 #define DISPLAY_RESET U8X8_PIN_NONE
 
+#define DISPLAY_MAX_TOKENS 8
+#define DISPLAY_TTL_UNLIMITED 0
+#define DISPLAY_ROTATE_INTERVAL_MS 3000
+#define DISPLAY_REFRESH_INTERVAL_MS 500
+#define DISPLAY_MAX_TEXT_LENGTH 15
+#define DISPLAY_MAX_TTL_S 86400
+
 // Offline map (OpenLayers): the ESP32 has to serve ol.js/ol.css - and the map tiles -
 // itself, which the firmware does not do yet, so the map stays disabled for now.
 // Never link a CDN again here: the boat runs without internet access.

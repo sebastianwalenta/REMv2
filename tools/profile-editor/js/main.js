@@ -117,9 +117,9 @@ document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && !typing && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
   else if (mod && !typing && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) { e.preventDefault(); redo(); }
-  else if (mod && e.key.toLowerCase() === 'd' && sel) { e.preventDefault(); sel.kind === 'block' ? duplicateBlock(sel.uid) : duplicateGroup(sel.uid); }
+  else if (mod && e.key.toLowerCase() === 'd' && sel && sel.kind !== 'display') { e.preventDefault(); sel.kind === 'block' ? duplicateBlock(sel.uid) : duplicateGroup(sel.uid); }
   else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); downloadHeader(); }
-  else if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); sel.kind === 'block' ? deleteBlock(sel.uid) : deleteGroup(sel.uid); }
+  else if (!typing && (e.key === 'Delete' || e.key === 'Backspace') && sel && sel.kind !== 'display') { e.preventDefault(); sel.kind === 'block' ? deleteBlock(sel.uid) : deleteGroup(sel.uid); }
   else if (!typing && e.key === 'Escape' && sel) { sel = null; renderCanvas(); renderProps(); }
 });
 
